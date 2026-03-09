@@ -1,0 +1,13 @@
+<div class="player-wrapper">
+  <media-player
+    crossorigin=""
+    viewType="video">
+    <media-provider>
+      <source [src]="videoUrl" type="video/mp4" />
+    </media-provider>
+    <media-video-layout
+      class="dark"
+      [attr.thumbnails]="vttUrl">
+    </media-video-layout>
+  </media-player>
+</div>

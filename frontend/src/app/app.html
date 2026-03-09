@@ -1,0 +1,26 @@
+<main class="app-container">
+  @switch (phase()) {
+    @case ('idle') {
+      <app-video-input (generate)="onGenerate($event)" />
+    }
+    @case ('uploading') {
+      <app-video-input [disabled]="true" (generate)="onGenerate($event)" />
+    }
+    @case ('processing') {
+      <app-status-indicator
+        [jobId]="jobId()"
+        (done)="onProcessingDone()"
+        (error)="onProcessingError($event)"
+      />
+    }
+    @case ('ready') {
+      <div class="player-section">
+        <button class="btn-new" (click)="reset()">New Video</button>
+        <app-thumbnail-player [jobId]="jobId()" />
+      </div>
+    }
+    @case ('error') {
+      <app-video-input [error]="errorMessage()" (generate)="onGenerate($event)" />
+    }
+  }
+</main>

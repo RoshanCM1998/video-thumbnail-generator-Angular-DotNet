@@ -1,0 +1,14 @@
+.player-wrapper {
+  max-width: 900px;
+  margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+
+  media-player {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    color-scheme: dark;
+
+    --media-brand: #5a8dee;
+  }
+}

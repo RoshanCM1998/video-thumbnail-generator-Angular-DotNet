@@ -1,0 +1,43 @@
+<div class="video-input">
+  <h2>Video Thumbnail Generator</h2>
+  <p class="subtitle">Generate thumbnail previews for your video's progress bar</p>
+
+  <div class="input-group">
+    <label for="url-input">Video URL</label>
+    <input
+      id="url-input"
+      type="text"
+      [(ngModel)]="url"
+      placeholder="https://example.com/video.mp4"
+      [disabled]="disabled() || !!selectedFile"
+    />
+  </div>
+
+  <div class="divider-text">or</div>
+
+  <div class="input-group">
+    <label for="file-input">Upload Video</label>
+    <input
+      id="file-input"
+      type="file"
+      accept="video/mp4,video/webm,video/quicktime"
+      (change)="onFileSelected($event)"
+      [disabled]="disabled()"
+    />
+    @if (selectedFile) {
+      <span class="file-name">{{ selectedFile.name }}</span>
+    }
+  </div>
+
+  <button class="btn-generate" (click)="onSubmit()" [disabled]="!canSubmit">
+    @if (disabled()) {
+      <span class="spinner"></span> Uploading...
+    } @else {
+      Generate Thumbnails
+    }
+  </button>
+
+  @if (error()) {
+    <div class="error-message">{{ error() }}</div>
+  }
+</div>
