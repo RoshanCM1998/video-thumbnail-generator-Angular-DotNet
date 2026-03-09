@@ -42,12 +42,13 @@ public class ThumbnailController : ControllerBase
             await using var stream = new FileStream(filePath, FileMode.Create);
             await video.CopyToAsync(stream);
 
-            job = _jobStore.CreateJob(filePath, "upload");
+            job = _jobStore.CreateJob(filePath, "upload", fileName: video.FileName);
             _logger.LogInformation("Created upload job {JobId} for file {File}", job.Id, video.FileName);
         }
         else if (!string.IsNullOrWhiteSpace(url))
         {
-            job = _jobStore.CreateJob(url, "url", url);
+            var hostName = Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Host : url;
+            job = _jobStore.CreateJob(url, "url", url, hostName);
             _logger.LogInformation("Created URL job {JobId} for {Url}", job.Id, url);
         }
         else
@@ -68,7 +69,8 @@ public class ThumbnailController : ControllerBase
             return BadRequest(new { error = "URL is required" });
         }
 
-        var job = _jobStore.CreateJob(request.Url, "url", request.Url);
+        var hostName = Uri.TryCreate(request.Url, UriKind.Absolute, out var uri) ? uri.Host : request.Url;
+        var job = _jobStore.CreateJob(request.Url, "url", request.Url, hostName);
         _logger.LogInformation("Created URL job {JobId} for {Url}", job.Id, request.Url);
 
         _ = Task.Run(() => _processingService.ProcessJobAsync(job));
@@ -109,6 +111,21 @@ public class ThumbnailController : ControllerBase
         if (job.VttPath is null || !System.IO.File.Exists(job.VttPath)) return NotFound();
 
         return PhysicalFile(job.VttPath, "text/vtt");
+    }
+
+    [HttpGet("jobs")]
+    public IActionResult ListJobs()
+    {
+        var jobs = _jobStore.GetCompletedJobs();
+        return Ok(jobs.Select(j => new
+        {
+            jobId = j.Id,
+            fileName = j.FileName,
+            originalUrl = j.OriginalUrl,
+            videoSource = j.VideoSource,
+            duration = j.Duration,
+            createdAt = j.CreatedAt
+        }));
     }
 
     [HttpGet("video/{jobId}")]

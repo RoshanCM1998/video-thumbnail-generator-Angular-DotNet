@@ -1,0 +1,22 @@
+<div class="video-page">
+  <a routerLink="/" class="btn-back">New Video</a>
+
+  @switch (phase()) {
+    @case ('loading') {
+      <div class="loading">Loading...</div>
+    }
+    @case ('processing') {
+      <app-status-indicator
+        [jobId]="jobId()"
+        (done)="onProcessingDone()"
+        (error)="onProcessingError($event)"
+      />
+    }
+    @case ('ready') {
+      <app-thumbnail-player [jobId]="jobId()" />
+    }
+    @case ('error') {
+      <div class="error-message">{{ errorMessage() }}</div>
+    }
+  }
+</div>

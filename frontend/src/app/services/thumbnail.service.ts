@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { JobStatusResponse } from '../models/job.model';
+import { JobStatusResponse, JobSummary } from '../models/job.model';
 
 @Injectable({ providedIn: 'root' })
 export class ThumbnailService {
@@ -29,5 +29,13 @@ export class ThumbnailService {
 
   getVttUrl(jobId: string): string {
     return `/api/vtt/${jobId}`;
+  }
+
+  getThumbnailUrl(jobId: string): string {
+    return `/api/thumbnails/${jobId}`;
+  }
+
+  listJobs(): Observable<JobSummary[]> {
+    return this.http.get<JobSummary[]>('/api/jobs');
   }
 }

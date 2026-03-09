@@ -13,4 +13,6 @@ public class Job
     public string? OutputDir { get; set; }
     public double Duration { get; set; }
     public int Interval { get; set; }
+    public string? FileName { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

@@ -3,7 +3,7 @@ using VideoThumbnailGenerator.Api.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddSingleton<IJobStore, InMemoryJobStore>();
+builder.Services.AddSingleton<IJobStore, JsonFileJobStore>();
 builder.Services.AddSingleton<VttGeneratorService>();
 builder.Services.AddSingleton<IVideoProcessingService, VideoProcessingService>();
 builder.Services.AddHttpClient();

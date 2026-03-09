@@ -1,0 +1,36 @@
+.video-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.btn-back {
+  align-self: flex-start;
+  padding: 0.5rem 1.25rem;
+  background: transparent;
+  color: #5a8dee;
+  border: 1px solid #5a8dee;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+
+  &:hover {
+    background: rgba(90, 141, 238, 0.1);
+  }
+}
+
+.loading {
+  text-align: center;
+  color: #888;
+  padding: 2rem;
+}
+
+.error-message {
+  padding: 1rem;
+  background: rgba(255, 80, 80, 0.1);
+  border: 1px solid rgba(255, 80, 80, 0.3);
+  border-radius: 8px;
+  color: #ff5050;
+}

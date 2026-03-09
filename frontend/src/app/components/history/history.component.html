@@ -1,0 +1,32 @@
+<div class="history">
+  <h2>History</h2>
+
+  @if (loading()) {
+    <div class="loading">Loading...</div>
+  } @else if (jobs().length === 0) {
+    <div class="empty">
+      <p>No processed videos yet.</p>
+      <a routerLink="/" class="btn-new">Generate your first thumbnail</a>
+    </div>
+  } @else {
+    <div class="job-list">
+      @for (job of jobs(); track job.jobId) {
+        <a [routerLink]="['/video', job.jobId]" class="job-card">
+          <div class="job-thumb">
+            <img [src]="getThumbnailUrl(job.jobId)" alt="Sprite preview" />
+          </div>
+          <div class="job-info">
+            <div class="job-name">{{ job.fileName || 'Untitled' }}</div>
+            @if (job.originalUrl) {
+              <div class="job-url">{{ job.originalUrl }}</div>
+            }
+            <div class="job-meta">
+              <span>{{ formatDuration(job.duration) }}</span>
+              <span>{{ job.createdAt | date:'medium' }}</span>
+            </div>
+          </div>
+        </a>
+      }
+    </div>
+  }
+</div>

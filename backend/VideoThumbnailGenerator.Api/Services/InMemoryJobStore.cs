@@ -7,13 +7,14 @@ public class InMemoryJobStore : IJobStore
 {
     private readonly ConcurrentDictionary<string, Job> _jobs = new();
 
-    public Job CreateJob(string videoPath, string source, string? originalUrl = null)
+    public Job CreateJob(string videoPath, string source, string? originalUrl = null, string? fileName = null)
     {
         var job = new Job
         {
             VideoPath = videoPath,
             VideoSource = source,
-            OriginalUrl = originalUrl
+            OriginalUrl = originalUrl,
+            FileName = fileName
         };
 
         var outputDir = Path.Combine(Path.GetTempPath(), "video-thumbnails", job.Id);
@@ -32,5 +33,13 @@ public class InMemoryJobStore : IJobStore
         {
             update(job);
         }
+    }
+
+    public IReadOnlyList<Job> GetCompletedJobs()
+    {
+        return _jobs.Values
+            .Where(j => j.Status == "done")
+            .OrderByDescending(j => j.CreatedAt)
+            .ToList();
     }
 }
