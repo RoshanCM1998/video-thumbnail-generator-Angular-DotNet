@@ -24,7 +24,8 @@
       "mcp__chrome-devtools__list_console_messages",
       "mcp__chrome-devtools__evaluate_script",
       "Bash(git:*)",
-      "mcp__chrome-devtools__get_network_request"
+      "mcp__chrome-devtools__get_network_request",
+      "Bash(find /d/Project-personal/VideoThumbnailGenerator-Angular-Dotnet/frontend -maxdepth 1 -type f -name \"*\" | grep -E \"\\\\.\\(json|ts|js|md\\)$\")"
     ]
   }
 }

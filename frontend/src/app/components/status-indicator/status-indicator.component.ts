@@ -1,4 +1,4 @@
-import { Component, input, output, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, input, output, OnInit, OnDestroy, inject, ChangeDetectionStrategy, signal } from '@angular/core';
 import { Subscription, interval, switchMap, takeWhile } from 'rxjs';
 import { ThumbnailService } from '../../services/thumbnail.service';
 
@@ -6,7 +6,8 @@ import { ThumbnailService } from '../../services/thumbnail.service';
   selector: 'app-status-indicator',
   standalone: true,
   templateUrl: './status-indicator.component.html',
-  styleUrl: './status-indicator.component.scss'
+  styleUrl: './status-indicator.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class StatusIndicatorComponent implements OnInit, OnDestroy {
   jobId = input.required<string>();
@@ -16,7 +17,7 @@ export class StatusIndicatorComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
   private thumbnailService = inject(ThumbnailService);
 
-  statusText = 'Processing video...';
+  statusText = signal('Processing video...');
 
   ngOnInit() {
     this.sub = interval(2000).pipe(
@@ -25,7 +26,7 @@ export class StatusIndicatorComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (res) => {
         if (res.status === 'processing') {
-          this.statusText = 'Processing video... this may take a moment.';
+          this.statusText.set('Processing video... this may take a moment.');
         } else if (res.status === 'done') {
           this.done.emit();
         } else if (res.status === 'error') {

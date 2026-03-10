@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using VideoThumbnailGenerator.Api.Models;
 
 namespace VideoThumbnailGenerator.Api.Services;
@@ -15,7 +16,8 @@ public class JsonFileJobStore : IJobStore
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
 
     public JsonFileJobStore(ILogger<JsonFileJobStore> logger)
@@ -52,7 +54,7 @@ public class JsonFileJobStore : IJobStore
         if (_jobs.TryGetValue(id, out var job))
         {
             update(job);
-            if (job.Status is "done" or "error")
+            if (job.Status is JobStatus.Done or JobStatus.Error)
             {
                 PersistToDisk();
             }
@@ -62,7 +64,7 @@ public class JsonFileJobStore : IJobStore
     public IReadOnlyList<Job> GetCompletedJobs()
     {
         return _jobs.Values
-            .Where(j => j.Status == "done")
+            .Where(j => j.Status == JobStatus.Done)
             .OrderByDescending(j => j.CreatedAt)
             .ToList();
     }
@@ -108,7 +110,7 @@ public class JsonFileJobStore : IJobStore
             try
             {
                 var completedJobs = _jobs.Values
-                    .Where(j => j.Status == "done")
+                    .Where(j => j.Status == JobStatus.Done)
                     .OrderByDescending(j => j.CreatedAt)
                     .ToList();
 

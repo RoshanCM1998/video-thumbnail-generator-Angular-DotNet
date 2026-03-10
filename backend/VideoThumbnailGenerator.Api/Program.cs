@@ -6,6 +6,8 @@ builder.Services.AddControllers();
 builder.Services.AddSingleton<IJobStore, JsonFileJobStore>();
 builder.Services.AddSingleton<VttGeneratorService>();
 builder.Services.AddSingleton<IVideoProcessingService, VideoProcessingService>();
+builder.Services.AddSingleton<IBackgroundJobQueue, BackgroundJobQueue>();
+builder.Services.AddHostedService<JobProcessingWorker>();
 builder.Services.AddHttpClient();
 
 builder.Services.AddCors(options =>

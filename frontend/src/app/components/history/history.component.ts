@@ -1,4 +1,5 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
+import { Component, signal, inject, OnInit, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { ThumbnailService } from '../../services/thumbnail.service';
@@ -9,16 +10,20 @@ import { JobSummary } from '../../models/job.model';
   standalone: true,
   imports: [RouterLink, DatePipe],
   templateUrl: './history.component.html',
-  styleUrl: './history.component.scss'
+  styleUrl: './history.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HistoryComponent implements OnInit {
   private thumbnailService = inject(ThumbnailService);
+  private destroyRef = inject(DestroyRef);
 
   jobs = signal<JobSummary[]>([]);
   loading = signal(true);
 
   ngOnInit() {
-    this.thumbnailService.listJobs().subscribe({
+    this.thumbnailService.listJobs().pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
       next: (jobs) => {
         this.jobs.set(jobs);
         this.loading.set(false);

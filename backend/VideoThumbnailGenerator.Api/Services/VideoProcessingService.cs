@@ -6,6 +6,9 @@ namespace VideoThumbnailGenerator.Api.Services;
 
 public class VideoProcessingService : IVideoProcessingService
 {
+    private static readonly TimeSpan FfprobeTimeout = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan FfmpegTimeout = TimeSpan.FromMinutes(30);
+
     private readonly IJobStore _jobStore;
     private readonly VttGeneratorService _vttGenerator;
     private readonly ILogger<VideoProcessingService> _logger;
@@ -21,7 +24,7 @@ public class VideoProcessingService : IVideoProcessingService
     {
         try
         {
-            _jobStore.UpdateJob(job.Id, j => j.Status = "processing");
+            _jobStore.UpdateJob(job.Id, j => j.MarkProcessing());
 
             var inputPath = job.VideoPath!;
             var duration = await GetDurationAsync(inputPath);
@@ -37,30 +40,21 @@ public class VideoProcessingService : IVideoProcessingService
             var vttPath = Path.Combine(job.OutputDir!, "thumbs.vtt");
             _vttGenerator.GenerateVtt(vttPath, job.Id, duration, interval);
 
-            _jobStore.UpdateJob(job.Id, j =>
-            {
-                j.SpritePath = spritePath;
-                j.VttPath = vttPath;
-                j.Status = "done";
-            });
+            _jobStore.UpdateJob(job.Id, j => j.MarkDone(spritePath, vttPath));
 
             _logger.LogInformation("Job {JobId} completed successfully", job.Id);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Job {JobId} failed", job.Id);
-            _jobStore.UpdateJob(job.Id, j =>
-            {
-                j.Status = "error";
-                j.Error = ex.Message;
-            });
+            _jobStore.UpdateJob(job.Id, j => j.MarkError(ex.Message));
         }
     }
 
     private async Task<double> GetDurationAsync(string inputPath)
     {
         var args = $"-v error -show_entries format=duration -of csv=p=0 \"{inputPath}\"";
-        var output = await RunProcessAsync("ffprobe", args);
+        var output = await RunProcessAsync("ffprobe", args, FfprobeTimeout);
         var trimmed = output.Trim();
 
         if (!double.TryParse(trimmed, CultureInfo.InvariantCulture, out var duration) || duration <= 0)
@@ -75,7 +69,7 @@ public class VideoProcessingService : IVideoProcessingService
     private async Task GenerateSpriteAsync(string inputPath, string outputPath, int interval)
     {
         var args = $"-i \"{inputPath}\" -vf \"fps=1/{interval},scale=160:90,tile=10x10\" -frames:v 1 -y \"{outputPath}\"";
-        await RunProcessAsync("ffmpeg", args);
+        await RunProcessAsync("ffmpeg", args, FfmpegTimeout);
 
         if (!File.Exists(outputPath))
         {
@@ -85,7 +79,7 @@ public class VideoProcessingService : IVideoProcessingService
         _logger.LogInformation("Sprite sheet generated at {Path}", outputPath);
     }
 
-    private static async Task<string> RunProcessAsync(string fileName, string arguments)
+    private static async Task<string> RunProcessAsync(string fileName, string arguments, TimeSpan timeout)
     {
         var psi = new ProcessStartInfo
         {
@@ -100,14 +94,24 @@ public class VideoProcessingService : IVideoProcessingService
         using var process = Process.Start(psi)
             ?? throw new InvalidOperationException($"Failed to start {fileName}");
 
+        using var cts = new CancellationTokenSource(timeout);
+
         // Read stdout and stderr concurrently to avoid deadlock.
         // FFmpeg writes heavily to stderr (progress info), which fills the pipe buffer.
         // If we read sequentially, the process blocks on stderr write while we wait on stdout.
-        var stdoutTask = process.StandardOutput.ReadToEndAsync();
-        var stderrTask = process.StandardError.ReadToEndAsync();
+        var stdoutTask = process.StandardOutput.ReadToEndAsync(cts.Token);
+        var stderrTask = process.StandardError.ReadToEndAsync(cts.Token);
 
-        await Task.WhenAll(stdoutTask, stderrTask);
-        await process.WaitForExitAsync();
+        try
+        {
+            await Task.WhenAll(stdoutTask, stderrTask);
+            await process.WaitForExitAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { /* best effort */ }
+            throw new TimeoutException($"{fileName} timed out after {timeout.TotalMinutes} minutes");
+        }
 
         var stdout = stdoutTask.Result;
         var stderr = stderrTask.Result;

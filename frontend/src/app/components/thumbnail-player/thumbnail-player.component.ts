@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, input, inject, AfterViewInit, ElementRef } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, input, inject, AfterViewInit, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { ThumbnailService } from '../../services/thumbnail.service';
 import 'vidstack/player';
 import 'vidstack/player/ui';
@@ -10,7 +10,8 @@ import 'media-icons/element';
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './thumbnail-player.component.html',
-  styleUrl: './thumbnail-player.component.scss'
+  styleUrl: './thumbnail-player.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ThumbnailPlayerComponent implements AfterViewInit {
   jobId = input.required<string>();

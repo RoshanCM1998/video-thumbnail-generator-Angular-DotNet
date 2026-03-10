@@ -1,4 +1,5 @@
-import { Component, signal, inject } from '@angular/core';
+import { Component, signal, inject, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ThumbnailService } from '../../services/thumbnail.service';
 import { VideoInputComponent } from '../video-input/video-input.component';
@@ -9,11 +10,13 @@ import { GenerateInput } from '../../models/job.model';
   standalone: true,
   imports: [VideoInputComponent],
   templateUrl: './home.component.html',
-  styleUrl: './home.component.scss'
+  styleUrl: './home.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HomeComponent {
   private thumbnailService = inject(ThumbnailService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   phase = signal<'idle' | 'uploading' | 'error'>('idle');
   errorMessage = signal<string | null>(null);
@@ -26,7 +29,7 @@ export class HomeComponent {
       ? this.thumbnailService.generateFromUrl(input.value as string)
       : this.thumbnailService.generateFromFile(input.value as File);
 
-    request$.subscribe({
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.router.navigate(['/video', res.jobId]);
       },

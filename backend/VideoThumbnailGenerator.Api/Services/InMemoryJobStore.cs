@@ -38,7 +38,7 @@ public class InMemoryJobStore : IJobStore
     public IReadOnlyList<Job> GetCompletedJobs()
     {
         return _jobs.Values
-            .Where(j => j.Status == "done")
+            .Where(j => j.Status == JobStatus.Done)
             .OrderByDescending(j => j.CreatedAt)
             .ToList();
     }

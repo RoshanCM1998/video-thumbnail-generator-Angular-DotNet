@@ -1,4 +1,4 @@
-import { Component, output, input } from '@angular/core';
+import { Component, output, input, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GenerateInput } from '../../models/job.model';
 
@@ -7,7 +7,8 @@ import { GenerateInput } from '../../models/job.model';
   standalone: true,
   imports: [FormsModule],
   templateUrl: './video-input.component.html',
-  styleUrl: './video-input.component.scss'
+  styleUrl: './video-input.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class VideoInputComponent {
   disabled = input(false);
