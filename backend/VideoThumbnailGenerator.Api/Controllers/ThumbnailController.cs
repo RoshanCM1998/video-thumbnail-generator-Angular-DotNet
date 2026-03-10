@@ -141,6 +141,21 @@ public class ThumbnailController : ControllerBase
             return PhysicalFile(job.VideoPath, "video/mp4", enableRangeProcessing: true);
         }
 
+        // Serve local file paths directly (user provided a local path instead of a URL)
+        if (job.VideoPath is not null && System.IO.File.Exists(job.VideoPath))
+        {
+            var ext = Path.GetExtension(job.VideoPath).ToLowerInvariant();
+            var mime = ext switch
+            {
+                ".webm" => "video/webm",
+                ".mkv" => "video/x-matroska",
+                ".avi" => "video/x-msvideo",
+                ".mov" => "video/quicktime",
+                _ => "video/mp4"
+            };
+            return PhysicalFile(job.VideoPath, mime, enableRangeProcessing: true);
+        }
+
         // Proxy remote URL
         var client = _httpClientFactory.CreateClient();
         var method = HttpMethod.Get;

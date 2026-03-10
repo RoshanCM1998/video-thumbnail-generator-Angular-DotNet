@@ -16,7 +16,7 @@ export class StatusIndicatorComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
   private thumbnailService = inject(ThumbnailService);
 
-  statusText = 'Waiting to start...';
+  statusText = 'Processing video...';
 
   ngOnInit() {
     this.sub = interval(2000).pipe(
