@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/bin
+**/obj
+**/.git
+**/.idea
+**/.vs
+**/.vscode
+**/Thumbs.db
+**/.DS_Store
+*.md
+presentation.html
