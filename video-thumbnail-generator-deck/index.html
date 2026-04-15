@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Video Thumbnail Generator — Project Walkthrough</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1 class="deck-title">Video Thumbnail Generator</h1>
+      <p class="deck-subtitle">Angular 21 · .NET 9 · FFmpeg</p>
+    </div>
+
+    <nav class="chapters" aria-label="Chapters"></nav>
+
+    <div class="progress" aria-label="Deck progress">
+      <div class="progress-fill"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <span class="slide-counter" aria-live="polite">1 / 1</span>
+      <div class="controls">
+        <button class="ctrl-btn" data-action="prev" title="Previous (← / ↑)" aria-label="Previous slide">‹</button>
+        <button class="ctrl-btn" data-action="next" title="Next (→ / ↓ / Space)" aria-label="Next slide">›</button>
+        <button class="ctrl-btn" data-action="fullscreen" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="deck" tabindex="0">
+
+    <!-- ========================================================
+         SLIDE 1 — Title
+         ======================================================== -->
+    <section class="slide" data-chapter="Intro">
+      <div class="slide-inner layout-hero">
+        <div class="hero-emoji anim-pop anim-gentle-bob" style="--delay:0.1s">🎬</div>
+        <h1 class="hero-title anim-hero-landing" style="--delay:0.2s">Video Thumbnail<br>Generator</h1>
+        <p class="hero-subtitle anim-up" style="--delay:0.7s">
+          Give it a video. Get back a seek-bar preview that feels like YouTube.
+        </p>
+        <div class="hero-stack anim-fade" style="--delay:1s">
+          <span class="chip">Angular 21</span>
+          <span class="chip">.NET 9</span>
+          <span class="chip">FFmpeg</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 2 — The Problem (YouTube-like mock + real video)
+         ======================================================== -->
+    <section class="slide" data-chapter="The Problem">
+      <div class="slide-inner layout-problem">
+        <div class="prob-header anim-up" style="--delay:0.1s">
+          <div class="kicker">The problem</div>
+          <h2 class="prob-title">You've seen this a thousand times.</h2>
+          <p class="prob-body">Hover the seek bar on YouTube, Netflix, Prime — you get a tiny preview of the frame you're about to land on. It's become the default expectation for any serious video player.</p>
+        </div>
+
+        <div class="prob-grid">
+          <figure class="yt-mock anim-morph-in" style="--delay:0.35s">
+            <div class="yt-video">
+              <div class="yt-frame"></div>
+              <div class="yt-preview">
+                <div class="yt-thumb"></div>
+                <div class="yt-time">1:42</div>
+              </div>
+              <div class="yt-controls">
+                <div class="yt-bar">
+                  <div class="yt-played"></div>
+                  <div class="yt-scrubber"></div>
+                </div>
+              </div>
+            </div>
+            <figcaption>CSS mock — notice the floating preview above the scrubber.</figcaption>
+          </figure>
+
+          <figure class="yt-embed anim-morph-in" style="--delay:0.55s">
+            <div class="yt-embed-frame">
+              <iframe
+                src="https://www.youtube-nocookie.com/embed/Jv8KRwF1zQs"
+                title="Real YouTube player — hover the seek bar"
+                frameborder="0"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+            </div>
+            <figcaption>Real player — try hovering the seek bar on a paused video.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 5 — Chapter: How it works
+         ======================================================== -->
+    <section class="slide" data-chapter="How it works">
+      <div class="slide-inner layout-section-cover">
+        <div class="section-num anim-fade" style="--delay:0.05s">PART 02</div>
+        <div class="section-icon anim-pop" style="--delay:0.15s">🔄</div>
+        <h1 class="section-title anim-hero-landing" style="--delay:0.2s">How it works</h1>
+        <p class="section-desc anim-up" style="--delay:0.7s">From upload to hover preview — the round trip.</p>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 6 — End-to-end animated flow
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-flow">
+        <h2 class="flow-h anim-up" style="--delay:0.1s">End-to-end flow</h2>
+        <p class="flow-sub anim-up" style="--delay:0.2s">Six steps across three layers — <span class="layer-tag tag-fe">Frontend</span> <span class="layer-tag tag-be">Backend</span> <span class="layer-tag tag-ff">FFmpeg</span>. Follow the pulse.</p>
+
+        <div class="flow-diagram">
+          <div class="flow-track" aria-hidden="true"></div>
+          <div class="flow-packet" aria-hidden="true"></div>
+
+          <div class="flow-step anim-morph-in" style="--delay:0.35s" data-step="1" data-layer="fe">
+            <div class="layer-chip">Frontend</div>
+            <div class="flow-icon">📤</div>
+            <div class="flow-label"><strong>1. Upload</strong><span>File or URL</span></div>
+          </div>
+          <div class="flow-step anim-morph-in" style="--delay:0.55s" data-step="2" data-layer="be">
+            <div class="layer-chip">Backend</div>
+            <div class="flow-icon">📬</div>
+            <div class="flow-label"><strong>2. Enqueue</strong><span>Background job</span></div>
+          </div>
+          <div class="flow-step anim-morph-in" style="--delay:0.75s" data-step="3" data-layer="ff">
+            <div class="layer-chip">FFmpeg</div>
+            <div class="flow-icon">🎞️</div>
+            <div class="flow-label"><strong>3. Process</strong><span>Sprite + VTT</span></div>
+          </div>
+          <div class="flow-step anim-morph-in" style="--delay:0.95s" data-step="4" data-layer="be">
+            <div class="layer-chip">Backend</div>
+            <div class="flow-icon">💾</div>
+            <div class="flow-label"><strong>4. Store</strong><span>Persist artifacts</span></div>
+          </div>
+          <div class="flow-step anim-morph-in" style="--delay:1.15s" data-step="5" data-layer="be">
+            <div class="layer-chip">Backend</div>
+            <div class="flow-icon">📡</div>
+            <div class="flow-label"><strong>5. Serve</strong><span>VTT + sprite URL</span></div>
+          </div>
+          <div class="flow-step anim-morph-in" style="--delay:1.35s" data-step="6" data-layer="fe">
+            <div class="layer-chip">Frontend</div>
+            <div class="flow-icon">▶️</div>
+            <div class="flow-label"><strong>6. Hover</strong><span>Preview appears</span></div>
+          </div>
+        </div>
+
+        <div class="flow-legend anim-fade" style="--delay:1.55s">
+          <span class="legend-item"><span class="dot tag-fe-bg"></span><strong>Frontend</strong> · Angular 21</span>
+          <span class="legend-item"><span class="dot tag-be-bg"></span><strong>Backend</strong> · .NET 9 Web API</span>
+          <span class="legend-item"><span class="dot tag-ff-bg"></span><strong>FFmpeg</strong> · frame extraction &amp; tiling</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 7 — Processing state (async preview)
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-split">
+        <div class="split-left anim-slide-in-left" style="--delay:0.15s">
+          <div class="kicker">Step 2 — async</div>
+          <h2 class="split-title">The browser doesn't wait.</h2>
+          <p class="split-body">
+            Once the file hits the API, a <strong>background worker</strong> picks the job off a channel and runs FFmpeg. The UI just polls status.
+          </p>
+          <p class="split-body-small">
+            In this demo the user stays on the page — but in production, upload and playback are fully decoupled. Upload once; the artifacts become available whenever FFmpeg finishes.
+          </p>
+        </div>
+        <figure class="split-right photo-frame anim-morph-in" style="--delay:0.3s">
+          <img src="assets/img/processing.png" alt="Processing screen with spinner">
+          <figcaption>"Processing video…" — the UI is idle; the worker isn't.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 8 — Chapter: Under the hood
+         ======================================================== -->
+    <section class="slide" data-chapter="Under the hood">
+      <div class="slide-inner layout-section-cover">
+        <div class="section-num anim-fade" style="--delay:0.05s">PART 03</div>
+        <div class="section-icon anim-pop" style="--delay:0.15s">🧩</div>
+        <h1 class="section-title anim-hero-landing" style="--delay:0.2s">The sprite trick</h1>
+        <p class="section-desc anim-up" style="--delay:0.7s">One image. One text file. That's the whole magic.</p>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 9 — The sprite sheet explained
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-sprite">
+        <div class="sprite-text anim-slide-in-left" style="--delay:0.15s">
+          <h2 class="sprite-title">One image for the whole video.</h2>
+          <p class="sprite-body">
+            FFmpeg samples the video at an <strong>adaptive interval</strong>, scales each frame to 160×90, and tiles them into a single <strong>10 × 10 grid</strong>. A 30-second clip and a two-hour film both come out to roughly 100 thumbnails.
+          </p>
+          <ul class="facts">
+            <li class="anim-up" style="--delay:0.35s"><span class="k">Tile size</span><span class="v">160 × 90</span></li>
+            <li class="anim-up" style="--delay:0.45s"><span class="k">Grid</span><span class="v">10 × 10</span></li>
+            <li class="anim-up" style="--delay:0.55s"><span class="k">Capacity</span><span class="v">100 frames / sheet</span></li>
+          </ul>
+          <pre class="code interval-code anim-morph-in" style="--delay:0.75s"><code><span class="cmt">// VideoProcessingService.cs — pick a per-video interval</span>
+<span class="kw">var</span> interval = (<span class="kw">int</span>)Math.Max(<span class="num">2</span>,
+                   Math.Min(<span class="num">60</span>,
+                   Math.Ceiling(duration / <span class="num">100.0</span>)));</code></pre>
+          <p class="interval-note anim-fade" style="--delay:0.95s">Target 100 frames, clamped to <strong>2–60 s</strong> so short clips stay snappy and long films don't get absurdly sparse.</p>
+        </div>
+
+        <div class="sprite-viz anim-morph-in" style="--delay:0.3s">
+          <div class="sprite-grid" id="sprite-grid" aria-hidden="true"></div>
+          <div class="sprite-caption">10 × 10 = one sprite sheet</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 10 — WebVTT: the index
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-vtt">
+        <div class="vtt-text anim-slide-in-left" style="--delay:0.15s">
+          <h2 class="vtt-title">WebVTT — the cheat sheet.</h2>
+          <p class="vtt-body">
+            A plain text file pairs each time range with a <em>slice</em> of the sprite. The player reads it and displays the right rectangle on hover — no custom code required.
+          </p>
+        </div>
+
+        <pre class="code vtt-code anim-morph-in" style="--delay:0.3s"><code><span class="kw">WEBVTT</span>
+
+<span class="num">00:00:00.000</span> --&gt; <span class="num">00:00:10.000</span>
+/api/thumbnails/abc#xywh=<span class="str">0,0,160,90</span>
+
+<span class="num">00:00:10.000</span> --&gt; <span class="num">00:00:20.000</span>
+/api/thumbnails/abc#xywh=<span class="str">160,0,160,90</span>
+
+<span class="num">00:00:20.000</span> --&gt; <span class="num">00:00:30.000</span>
+/api/thumbnails/abc#xywh=<span class="str">320,0,160,90</span>
+
+<span class="cmt">... 97 more cues ...</span></code></pre>
+
+        <div class="vtt-callout anim-fade" style="--delay:0.7s">
+          The <code>#xywh=</code> media fragment is a W3C standard — any compliant player understands it.
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 11 — How the player actually displays it (INTERACTIVE)
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-demo">
+        <h2 class="demo-h anim-up" style="--delay:0.1s">Scrub the bar — the player does the math.</h2>
+        <p class="demo-sub anim-up" style="--delay:0.2s">Move the handle. The demo finds the matching VTT cue, reads the <code>xywh</code>, and offsets the sprite. That's the whole thing.</p>
+
+        <div class="demo-player anim-morph-in" style="--delay:0.35s">
+          <div class="demo-video-area">
+            <div class="demo-frame-label">Video area</div>
+            <div class="demo-preview" id="demo-preview">
+              <div class="demo-thumb" id="demo-thumb"></div>
+              <div class="demo-time" id="demo-time">00:00</div>
+            </div>
+          </div>
+          <div class="demo-controls">
+            <button class="demo-play" aria-label="Play">▶</button>
+            <div class="demo-bar" id="demo-bar">
+              <div class="demo-played" id="demo-played"></div>
+              <div class="demo-handle" id="demo-handle"></div>
+            </div>
+            <div class="demo-duration">03:20</div>
+          </div>
+
+          <div class="demo-readout">
+            <div class="readout-row">
+              <span class="readout-k">cue index</span>
+              <span class="readout-v" id="readout-idx">0</span>
+            </div>
+            <div class="readout-row">
+              <span class="readout-k">xywh</span>
+              <span class="readout-v" id="readout-xywh">0, 0, 160, 90</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="demo-hint anim-fade" style="--delay:0.8s">Drag the handle — or just move the mouse over the bar.</p>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 12 — Chapter: How to use it
+         ======================================================== -->
+    <section class="slide" data-chapter="How to use it">
+      <div class="slide-inner layout-section-cover">
+        <div class="section-num anim-fade" style="--delay:0.05s">PART 04</div>
+        <div class="section-icon anim-pop" style="--delay:0.15s">🔌</div>
+        <h1 class="section-title anim-hero-landing" style="--delay:0.2s">How to use it</h1>
+        <p class="section-desc anim-up" style="--delay:0.7s">The three snippets that glue everything together.</p>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 13 — Frontend call
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-code-pair">
+        <div class="code-header anim-up" style="--delay:0.1s">
+          <h2 class="code-title">1 · Frontend — kick off a job</h2>
+          <p class="code-body">The Angular service posts <code>FormData</code> with either a file or a URL.</p>
+        </div>
+        <pre class="code anim-morph-in" style="--delay:0.3s"><code><span class="cmt">// thumbnail.service.ts</span>
+<span class="kw">generateFromFile</span>(file: File): Observable&lt;{ jobId: string }&gt; {
+  <span class="kw">const</span> formData = <span class="kw">new</span> FormData();
+  formData.append(<span class="str">'video'</span>, file);
+  <span class="kw">return</span> <span class="kw">this</span>.http.post&lt;{ jobId: string }&gt;(
+    <span class="str">`${this.api}/generate`</span>, formData
+  );
+}
+
+<span class="kw">getVttUrl</span>(jobId: string): string {
+  <span class="kw">return</span> <span class="str">`${this.api}/vtt/${jobId}`</span>;
+}</code></pre>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 14 — Backend FFmpeg call
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-code-pair">
+        <div class="code-header anim-up" style="--delay:0.1s">
+          <h2 class="code-title">2 · Backend — the FFmpeg call</h2>
+          <p class="code-body">One command turns a video into a tiled sprite. The <code>vf</code> filter chain does all three jobs: sample, scale, tile.</p>
+        </div>
+        <pre class="code anim-morph-in" style="--delay:0.3s"><code><span class="cmt">// VideoProcessingService.cs</span>
+<span class="kw">var</span> args = <span class="str">$"-i \"{input}\" "</span> +
+           <span class="str">$"-vf \"fps=1/{interval},scale=160:90,tile=10x10\" "</span> +
+           <span class="str">$"-frames:v 1 -y \"{output}\""</span>;
+
+<span class="kw">await</span> RunProcessAsync(<span class="str">"ffmpeg"</span>, args, FfmpegTimeout);</code></pre>
+        <div class="code-note anim-fade" style="--delay:0.6s">
+          <span class="note-k">fps=1/N</span> — one frame every N seconds &nbsp;·&nbsp;
+          <span class="note-k">scale=160:90</span> — tile size &nbsp;·&nbsp;
+          <span class="note-k">tile=10x10</span> — pack into a 10×10 grid
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 15 — Player hookup
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-code-pair">
+        <div class="code-header anim-up" style="--delay:0.1s">
+          <h2 class="code-title">3 · Player — wire the VTT in</h2>
+          <p class="code-body">Any HTML5 player that supports WebVTT thumbnails accepts the URL. Plain HTML5 on the left, Vidstack (what the Angular app actually uses) on the right.</p>
+        </div>
+        <div class="code-two-col">
+          <pre class="code anim-morph-in" style="--delay:0.3s"><code><span class="cmt">&lt;!-- Plain HTML5 --&gt;</span>
+<span class="kw">&lt;video</span> controls<span class="kw">&gt;</span>
+  <span class="kw">&lt;source</span> src=<span class="str">"video.mp4"</span> /<span class="kw">&gt;</span>
+  <span class="kw">&lt;track</span>
+    kind=<span class="str">"metadata"</span>
+    label=<span class="str">"thumbnails"</span>
+    src=<span class="str">"/api/vtt/abc"</span> /<span class="kw">&gt;</span>
+<span class="kw">&lt;/video&gt;</span></code></pre>
+          <pre class="code anim-morph-in" style="--delay:0.5s"><code><span class="cmt">&lt;!-- Vidstack (Angular) --&gt;</span>
+<span class="kw">&lt;media-player&gt;</span>
+  <span class="kw">&lt;media-provider&gt;</span>
+    <span class="kw">&lt;source</span> [src]=<span class="str">"videoUrl"</span> /<span class="kw">&gt;</span>
+  <span class="kw">&lt;/media-provider&gt;</span>
+  <span class="kw">&lt;media-video-layout</span>
+    [attr.thumbnails]=<span class="str">"vttUrl"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;/media-video-layout&gt;</span>
+<span class="kw">&lt;/media-player&gt;</span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 16 — Live result screenshot
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-split">
+        <div class="split-left anim-slide-in-left" style="--delay:0.15s">
+          <div class="kicker">The payoff</div>
+          <h2 class="split-title">One upload. Hover-scrub, done.</h2>
+          <p class="split-body">The same sprite + VTT combo feeding a Vidstack player. Hover the bar — the browser handles the rest.</p>
+        </div>
+        <figure class="split-right photo-frame anim-morph-in" style="--delay:0.3s">
+          <img src="assets/img/player.png" alt="Player showing hover preview thumbnail above seek bar">
+          <figcaption>The actual Angular app — sprite is the same one FFmpeg produced.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 17 — Chapter: Wrap-up
+         ======================================================== -->
+    <section class="slide" data-chapter="Wrap-up">
+      <div class="slide-inner layout-section-cover">
+        <div class="section-num anim-fade" style="--delay:0.05s">PART 05</div>
+        <div class="section-icon anim-pop" style="--delay:0.15s">🏁</div>
+        <h1 class="section-title anim-hero-landing" style="--delay:0.2s">Wrap-up</h1>
+        <p class="section-desc anim-up" style="--delay:0.7s">Stack, scale, and where to find the code.</p>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 18 — Stack is swappable
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-swap">
+        <h2 class="swap-h anim-up" style="--delay:0.1s">The current stack — and what it isn't locked to.</h2>
+        <p class="swap-sub anim-up" style="--delay:0.2s">Every piece is a contract, not a dependency. Swap any layer and the pipeline still works.</p>
+
+        <div class="swap-grid">
+          <div class="swap-row anim-up" style="--delay:0.35s">
+            <div class="swap-current">Angular 21</div>
+            <div class="swap-arrow">→</div>
+            <div class="swap-alt">React · Vue · Svelte · plain HTML</div>
+          </div>
+          <div class="swap-row anim-up" style="--delay:0.45s">
+            <div class="swap-current">.NET 9 Web API</div>
+            <div class="swap-arrow">→</div>
+            <div class="swap-alt">Node · Go · Python · Java — anything that can spawn ffmpeg</div>
+          </div>
+          <div class="swap-row anim-up" style="--delay:0.55s">
+            <div class="swap-current">FFmpeg</div>
+            <div class="swap-arrow">→</div>
+            <div class="swap-alt">The only non-negotiable. It's the muscle.</div>
+          </div>
+          <div class="swap-row anim-up" style="--delay:0.65s">
+            <div class="swap-current">JSON file store</div>
+            <div class="swap-arrow">→</div>
+            <div class="swap-alt">Redis · Postgres · S3 metadata — same IJobStore interface</div>
+          </div>
+        </div>
+        <div class="swap-note anim-fade" style="--delay:0.85s">
+          The <strong>sprite + WebVTT</strong> output is a web standard. Any player, any framework, any backend.
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 19 — Async at production scale
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-async">
+        <h2 class="async-h anim-up" style="--delay:0.1s">Async isn't a demo trick — it's the production shape.</h2>
+
+        <div class="async-compare">
+          <div class="async-card async-demo anim-slide-in-left" style="--delay:0.3s">
+            <div class="async-head">In this demo</div>
+            <ul>
+              <li>User uploads</li>
+              <li>User waits on the same page</li>
+              <li>Polling until the job is done</li>
+              <li>Player loads the result</li>
+            </ul>
+          </div>
+          <div class="async-card async-prod anim-slide-in" style="--delay:0.5s">
+            <div class="async-head">In production</div>
+            <ul>
+              <li>Upload once — maybe hours before anyone watches</li>
+              <li>Background worker processes on its own schedule</li>
+              <li>Artifacts land in storage; job state in a real DB</li>
+              <li>Any future playback <em>by anyone</em> reuses the same sprite + VTT</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="async-note glass anim-fade" style="--delay:0.8s">
+          <strong>The reusability payoff:</strong> one FFmpeg run powers every subsequent hover-scrub, forever. The expensive work happens once, far from the critical path.
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SLIDE 20 — Closer (GitHub)
+         ======================================================== -->
+    <section class="slide">
+      <div class="slide-inner layout-closer">
+        <div class="closer-emoji anim-pop" style="--delay:0.1s">🙌</div>
+        <h1 class="closer-title anim-hero-landing" style="--delay:0.15s">Thanks for watching</h1>
+        <p class="closer-sub anim-up" style="--delay:0.7s">
+          Clone it · read it · swap the stack · PRs welcome.
+        </p>
+        <div class="closer-contact anim-slide-up-bounce" style="--delay:0.95s">
+          <a href="https://github.com/RoshanCM1998/video-thumbnail-generator-Angular-DotNet" target="_blank" rel="noopener">
+            github.com/RoshanCM1998/video-thumbnail-generator-Angular-DotNet
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+  <script src="deck-extras.js"></script>
+</body>
+</html>
