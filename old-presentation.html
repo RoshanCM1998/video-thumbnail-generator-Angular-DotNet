@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Thumbnail Preview — How It Works</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-deep: #07070b;
+    --bg-primary: #0c0c14;
+    --bg-card: #13131f;
+    --bg-elevated: #1a1a2e;
+    --bg-code: #0d0d18;
+    --border: #1e1e35;
+    --border-subtle: #16162a;
+    --text-primary: #e2e2ef;
+    --text-secondary: #8888a8;
+    --text-muted: #5a5a78;
+    --accent-teal: #4fd1c5;
+    --accent-teal-dim: #2a8a80;
+    --accent-amber: #f6ad55;
+    --accent-amber-dim: #b07a30;
+    --accent-purple: #a78bfa;
+    --accent-rose: #fb7185;
+    --accent-blue: #60a5fa;
+    --accent-green: #34d399;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    line-height: 1.7;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Navigation ── */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: rgba(7,7,11,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0 2rem;
+  }
+
+  nav .nav-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    height: 56px;
+    gap: 2rem;
+    overflow-x: auto;
+  }
+
+  nav .nav-brand {
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--accent-teal);
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  nav a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    transition: color 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  nav a:hover { color: var(--text-primary); }
+
+  /* ── Layout ── */
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  section {
+    padding: 5rem 0;
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  section.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── Hero ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding-top: 56px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 800px;
+    background: radial-gradient(ellipse, rgba(79,209,197,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--accent-teal-dim);
+    margin-bottom: 1.5rem;
+    font-weight: 600;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.5rem, 5.5vw, 4.2rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -1.5px;
+    margin-bottom: 1.5rem;
+    background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-teal) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.15rem;
+    color: var(--text-secondary);
+    max-width: 560px;
+    line-height: 1.8;
+  }
+
+  .hero .scroll-hint {
+    position: absolute;
+    bottom: 3rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.8; }
+  }
+
+  /* ── Section Headers ── */
+  .section-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--accent-teal-dim);
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 1rem;
+    color: var(--text-primary);
+  }
+
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: var(--text-primary);
+  }
+
+  .section-desc {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    max-width: 640px;
+    margin-bottom: 2.5rem;
+    line-height: 1.8;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    transition: border-color 0.3s;
+  }
+
+  .card:hover { border-color: var(--accent-teal-dim); }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .card-sm {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .card-sm:hover {
+    border-color: var(--accent-teal-dim);
+    transform: translateY(-2px);
+  }
+
+  .card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+    font-weight: 700;
+  }
+
+  /* ── Code Blocks ── */
+  pre {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+    margin: 1rem 0;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+
+  .code-inline {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    padding: 0.15em 0.45em;
+    border-radius: 5px;
+    font-size: 0.82em;
+    color: var(--accent-teal);
+  }
+
+  .kw { color: var(--accent-purple); }
+  .str { color: var(--accent-green); }
+  .fn { color: var(--accent-blue); }
+  .cm { color: var(--text-muted); }
+  .num { color: var(--accent-amber); }
+  .tag { color: var(--accent-rose); }
+  .attr { color: var(--accent-amber); }
+
+  /* ── Pipeline Diagram ── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 2rem 0;
+  }
+
+  .pipeline-step {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    text-align: center;
+    min-width: 120px;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .pipeline-step:hover {
+    border-color: var(--accent-teal);
+    transform: translateY(-3px);
+  }
+
+  .pipeline-step .step-num {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent-teal-dim);
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+  }
+
+  .pipeline-step .step-title {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    margin-bottom: 0.2rem;
+  }
+
+  .pipeline-step .step-sub {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .pipeline-arrow {
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    padding: 0 0.5rem;
+    flex-shrink: 0;
+  }
+
+  /* ── Sprite Grid Visual ── */
+  .sprite-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    max-width: 600px;
+    margin: 1.5rem auto;
+  }
+
+  .sprite-cell {
+    aspect-ratio: 16/9;
+    background: var(--bg-elevated);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.55rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    transition: background 0.2s, color 0.2s;
+    cursor: default;
+  }
+
+  .sprite-cell:hover {
+    background: var(--accent-teal-dim);
+    color: var(--text-primary);
+  }
+
+  .sprite-cell.highlighted {
+    background: var(--accent-teal);
+    color: var(--bg-deep);
+    font-weight: 700;
+  }
+
+  /* ── VTT Visual ── */
+  .vtt-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.9;
+    margin: 1.5rem 0;
+  }
+
+  .vtt-header {
+    color: var(--accent-purple);
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+  }
+
+  .vtt-time {
+    color: var(--accent-amber);
+  }
+
+  .vtt-url {
+    color: var(--text-muted);
+  }
+
+  .vtt-coord {
+    color: var(--accent-teal);
+    font-weight: 600;
+  }
+
+  /* ── Table ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+  }
+
+  thead th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  tbody td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  tbody tr:hover td {
+    color: var(--text-primary);
+    background: rgba(79,209,197,0.03);
+  }
+
+  .td-accent { color: var(--accent-teal); font-weight: 600; }
+  .td-amber { color: var(--accent-amber); font-weight: 600; }
+
+  /* ── Endpoint List ── */
+  .endpoint {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .endpoint:last-child { border-bottom: none; }
+
+  .method {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.2em 0.6em;
+    border-radius: 4px;
+    flex-shrink: 0;
+    letter-spacing: 0.5px;
+  }
+
+  .method-get {
+    background: rgba(52,211,153,0.12);
+    color: var(--accent-green);
+    border: 1px solid rgba(52,211,153,0.2);
+  }
+
+  .method-post {
+    background: rgba(96,165,250,0.12);
+    color: var(--accent-blue);
+    border: 1px solid rgba(96,165,250,0.2);
+  }
+
+  .endpoint-path {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-primary);
+  }
+
+  .endpoint-desc {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    margin-left: auto;
+  }
+
+  /* ── Flow Diagram ── */
+  .flow-diagram {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    align-items: center;
+    margin: 2rem 0;
+  }
+
+  .flow-step {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 2rem;
+    text-align: center;
+    width: 100%;
+    max-width: 520px;
+    position: relative;
+  }
+
+  .flow-step .flow-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+
+  .flow-step .flow-text {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .flow-connector {
+    width: 1px;
+    height: 28px;
+    background: var(--border);
+    position: relative;
+  }
+
+  .flow-connector::after {
+    content: '';
+    position: absolute;
+    bottom: -3px;
+    left: -3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-teal-dim);
+  }
+
+  /* ── Player Mockup ── */
+  .player-mockup {
+    background: #000;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    max-width: 640px;
+    margin: 1.5rem auto;
+  }
+
+  .player-screen {
+    aspect-ratio: 16/9;
+    background: linear-gradient(135deg, #0a0a1a 0%, #151530 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    position: relative;
+  }
+
+  .player-controls {
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: #0a0a0f;
+    position: relative;
+  }
+
+  .player-btn {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    cursor: default;
+  }
+
+  .player-progress {
+    flex: 1;
+    height: 4px;
+    background: var(--bg-elevated);
+    border-radius: 2px;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .player-progress-fill {
+    width: 35%;
+    height: 100%;
+    background: var(--accent-teal);
+    border-radius: 2px;
+  }
+
+  .player-thumb-preview {
+    position: absolute;
+    bottom: 18px;
+    left: 55%;
+    transform: translateX(-50%);
+    width: 160px;
+    height: 90px;
+    background: var(--bg-elevated);
+    border: 2px solid var(--accent-teal);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    color: var(--accent-teal);
+    font-family: var(--font-mono);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  }
+
+  .player-thumb-preview::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid var(--accent-teal);
+  }
+
+  .player-time {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 0;
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 3rem 0;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  /* ── Annotations ── */
+  .annotation {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    margin: 1rem 0;
+  }
+
+  .annotation-marker {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: rgba(79,209,197,0.1);
+    color: var(--accent-teal);
+    border: 1px solid rgba(79,209,197,0.2);
+  }
+
+  .annotation-text {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    padding-top: 0.15rem;
+  }
+
+  .annotation-text strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .container { padding: 0 1.25rem; }
+    section { padding: 3rem 0; }
+    .pipeline { flex-direction: column; }
+    .pipeline-arrow { transform: rotate(90deg); padding: 0.25rem 0; }
+    .endpoint { flex-wrap: wrap; gap: 0.5rem; }
+    .endpoint-desc { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+  <div class="nav-inner">
+    <span class="nav-brand">Thumbnail Pipeline</span>
+    <a href="#overview">Overview</a>
+    <a href="#ingestion">Ingestion</a>
+    <a href="#ffmpeg">FFmpeg</a>
+    <a href="#sprite">Sprite Sheet</a>
+    <a href="#vtt">WebVTT</a>
+    <a href="#api">API</a>
+    <a href="#player">Player</a>
+    <a href="#intervals">Intervals</a>
+    <a href="#flow">Full Flow</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero visible">
+  <div class="hero-label">Technical Deep Dive</div>
+  <h1>Video Thumbnail<br>Preview System</h1>
+  <p>How hover-preview thumbnails are generated, stored, served, and rendered in a video player — from FFmpeg to your progress bar.</p>
+  <div class="scroll-hint">Scroll to explore</div>
+</section>
+
+<!-- Overview -->
+<section id="overview">
+  <div class="container">
+    <div class="section-label">Overview</div>
+    <h2>The Pipeline at a Glance</h2>
+    <p class="section-desc">A video goes through five stages before thumbnail previews appear on the player's progress bar.</p>
+
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-num">01</div>
+        <div class="step-title">Upload</div>
+        <div class="step-sub">File or URL</div>
+      </div>
+      <div class="pipeline-arrow">&rarr;</div>
+      <div class="pipeline-step">
+        <div class="step-num">02</div>
+        <div class="step-title">FFmpeg</div>
+        <div class="step-sub">Extract frames</div>
+      </div>
+      <div class="pipeline-arrow">&rarr;</div>
+      <div class="pipeline-step">
+        <div class="step-num">03</div>
+        <div class="step-title">Sprite Sheet</div>
+        <div class="step-sub">10&times;10 grid JPEG</div>
+      </div>
+      <div class="pipeline-arrow">&rarr;</div>
+      <div class="pipeline-step">
+        <div class="step-num">04</div>
+        <div class="step-title">WebVTT</div>
+        <div class="step-sub">Time &rarr; coordinates</div>
+      </div>
+      <div class="pipeline-arrow">&rarr;</div>
+      <div class="pipeline-step">
+        <div class="step-num">05</div>
+        <div class="step-title">Player</div>
+        <div class="step-sub">Hover preview</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 2rem;">
+      <h3>Key Insight</h3>
+      <p style="color: var(--text-secondary); font-size: 0.92rem;">Instead of serving hundreds of individual thumbnail images, the system packs all frames into a <strong style="color:var(--accent-teal)">single sprite sheet</strong> (one HTTP request) and uses a <strong style="color:var(--accent-amber)">WebVTT file</strong> to tell the player which rectangle to crop for each time range.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Step 1: Ingestion -->
+<section id="ingestion">
+  <div class="container">
+    <div class="section-label">Step 1</div>
+    <h2>Video Ingestion</h2>
+    <p class="section-desc">The backend accepts a video file upload or a remote URL, creates a job, and queues it for processing.</p>
+
+    <div class="card-grid">
+      <div class="card-sm">
+        <div class="card-icon" style="background: rgba(96,165,250,0.1); color: var(--accent-blue); border: 1px solid rgba(96,165,250,0.15);">F</div>
+        <h3>File Upload</h3>
+        <p style="color: var(--text-secondary); font-size: 0.88rem;">Accepts <code class="code-inline">.mp4</code> <code class="code-inline">.webm</code> <code class="code-inline">.mov</code> <code class="code-inline">.mkv</code> <code class="code-inline">.avi</code> up to 500 MB. Saved to a temp directory with a GUID filename.</p>
+      </div>
+      <div class="card-sm">
+        <div class="card-icon" style="background: rgba(167,139,250,0.1); color: var(--accent-purple); border: 1px solid rgba(167,139,250,0.15);">U</div>
+        <h3>URL Input</h3>
+        <p style="color: var(--text-secondary); font-size: 0.88rem;">Accepts a direct video URL. The backend will proxy the remote video for both processing and playback.</p>
+      </div>
+      <div class="card-sm">
+        <div class="card-icon" style="background: rgba(246,173,85,0.1); color: var(--accent-amber); border: 1px solid rgba(246,173,85,0.15);">J</div>
+        <h3>Job Queue</h3>
+        <p style="color: var(--text-secondary); font-size: 0.88rem;">Each submission creates a <strong>Job</strong> with a unique 8-character ID. Jobs are queued in a bounded channel (max 10 concurrent).</p>
+      </div>
+    </div>
+
+    <pre><span class="cm">// POST /api/generate</span>
+<span class="kw">var</span> job = <span class="kw">new</span> <span class="fn">Job</span>
+{
+    Id       = <span class="fn">GenerateId</span>(),          <span class="cm">// 8-char alphanumeric</span>
+    Status   = <span class="str">"pending"</span>,
+    FilePath = savedFilePath,          <span class="cm">// or null for URL input</span>
+    Url      = videoUrl                <span class="cm">// or null for file upload</span>
+};
+<span class="kw">await</span> _jobQueue.<span class="fn">EnqueueAsync</span>(job);   <span class="cm">// bounded channel</span></pre>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Step 2: FFmpeg Processing -->
+<section id="ffmpeg">
+  <div class="container">
+    <div class="section-label">Step 2</div>
+    <h2>FFmpeg Processing</h2>
+    <p class="section-desc">The background worker uses FFmpeg to detect duration and extract frames at a calculated interval.</p>
+
+    <div class="card">
+      <h3 style="color: var(--accent-amber);">Duration Detection</h3>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">First, <code class="code-inline">ffprobe</code> extracts the video duration in seconds.</p>
+      <pre><span class="fn">ffprobe</span> <span class="str">-v error -show_entries format=duration -of csv=p=0</span> <span class="str">"input.mp4"</span>
+<span class="cm">// Output: 3600.50  (seconds)</span></pre>
+    </div>
+
+    <div class="card">
+      <h3 style="color: var(--accent-teal);">Adaptive Interval Formula</h3>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">The system targets approximately <strong style="color:var(--text-primary)">100 thumbnails</strong> regardless of video length, clamped between 2 and 60 seconds.</p>
+      <pre><span class="kw">int</span> interval = (<span class="kw">int</span>)<span class="fn">Math.Max</span>(<span class="num">2</span>, <span class="fn">Math.Min</span>(<span class="num">60</span>, <span class="fn">Math.Ceiling</span>(duration / <span class="num">100.0</span>)));
+
+<span class="cm">// Short video (200s)  → interval = 2s   → 100 frames</span>
+<span class="cm">// Medium video (600s) → interval = 6s   → 100 frames</span>
+<span class="cm">// Long video (3600s)  → interval = 36s  → 100 frames</span>
+<span class="cm">// Very long (7200s)   → interval = 60s  → 120 frames (capped)</span></pre>
+    </div>
+
+    <div class="card">
+      <h3 style="color: var(--accent-purple);">Sprite Sheet Generation</h3>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">A single FFmpeg command extracts frames, scales them, and tiles them into one JPEG.</p>
+      <pre><span class="fn">ffmpeg</span> <span class="str">-i</span> <span class="str">"input.mp4"</span> \
+  <span class="str">-vf</span> <span class="str">"fps=1/<span class="num">{interval}</span>,scale=<span class="num">160</span>:<span class="num">90</span>,tile=<span class="num">10</span>x<span class="num">10</span>"</span> \
+  <span class="str">-frames:v 1</span> <span class="str">-y</span> <span class="str">"sprite.jpg"</span></pre>
+
+      <div style="margin-top: 1.25rem;">
+        <div class="annotation">
+          <div class="annotation-marker">1</div>
+          <div class="annotation-text"><strong>fps=1/{interval}</strong> — Extract one frame every <em>interval</em> seconds</div>
+        </div>
+        <div class="annotation">
+          <div class="annotation-marker">2</div>
+          <div class="annotation-text"><strong>scale=160:90</strong> — Resize each frame to 160&times;90 pixels (16:9)</div>
+        </div>
+        <div class="annotation">
+          <div class="annotation-marker">3</div>
+          <div class="annotation-text"><strong>tile=10x10</strong> — Arrange frames in a 10-column &times; 10-row grid</div>
+        </div>
+        <div class="annotation">
+          <div class="annotation-marker">4</div>
+          <div class="annotation-text"><strong>-frames:v 1</strong> — Output exactly one image (the complete sprite sheet)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Step 3: Sprite Sheet -->
+<section id="sprite">
+  <div class="container">
+    <div class="section-label">Step 3</div>
+    <h2>Sprite Sheet Anatomy</h2>
+    <p class="section-desc">All thumbnails are packed into a single 1600&times;900 pixel JPEG. Each cell is 160&times;90 pixels, arranged in a 10&times;10 grid.</p>
+
+    <div class="sprite-grid" id="spriteGrid"></div>
+
+    <div style="text-align: center; margin: 1rem 0;">
+      <span style="color: var(--text-muted); font-size: 0.8rem;">Hover over any cell to see its coordinates. Cell #37 is highlighted as an example.</span>
+    </div>
+
+    <div class="card" style="margin-top: 2rem;">
+      <h3>Coordinate System</h3>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1rem;">
+        <div>
+          <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 0.75rem;">Each thumbnail's position is calculated from its index:</p>
+          <pre><span class="kw">int</span> col = thumbIndex % <span class="num">10</span>;
+<span class="kw">int</span> row = thumbIndex / <span class="num">10</span>;
+<span class="kw">int</span> x   = col * <span class="num">160</span>;
+<span class="kw">int</span> y   = row * <span class="num">90</span>;</pre>
+        </div>
+        <div>
+          <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 0.75rem;">Example — thumbnail #37:</p>
+          <pre><span class="cm">// Index 37</span>
+col = <span class="num">37</span> % <span class="num">10</span> = <span class="num">7</span>
+row = <span class="num">37</span> / <span class="num">10</span> = <span class="num">3</span>
+x   = <span class="num">7</span> &times; <span class="num">160</span> = <span class="num">1120</span>
+y   = <span class="num">3</span> &times; <span class="num">90</span>  = <span class="num">270</span>
+<span class="cm">// → xywh=1120,270,160,90</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Why a Sprite Sheet?</h3>
+      <div class="annotation">
+        <div class="annotation-marker" style="background: rgba(52,211,153,0.1); color: var(--accent-green); border-color: rgba(52,211,153,0.2);">1</div>
+        <div class="annotation-text"><strong>Single HTTP request</strong> — One 1600&times;900 JPEG (~80-200 KB) instead of 100 separate image requests</div>
+      </div>
+      <div class="annotation">
+        <div class="annotation-marker" style="background: rgba(52,211,153,0.1); color: var(--accent-green); border-color: rgba(52,211,153,0.2);">2</div>
+        <div class="annotation-text"><strong>Instant hover response</strong> — Image is pre-loaded; the browser just crops a different region</div>
+      </div>
+      <div class="annotation">
+        <div class="annotation-marker" style="background: rgba(52,211,153,0.1); color: var(--accent-green); border-color: rgba(52,211,153,0.2);">3</div>
+        <div class="annotation-text"><strong>JPEG compression</strong> — Adjacent thumbnails share color data, improving compression ratio</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Step 4: WebVTT -->
+<section id="vtt">
+  <div class="container">
+    <div class="section-label">Step 4</div>
+    <h2>WebVTT Metadata</h2>
+    <p class="section-desc">A WebVTT file maps each time range to the exact rectangle in the sprite sheet. This is the bridge between video time and thumbnail position.</p>
+
+    <div class="card">
+      <h3>VTT File Structure</h3>
+      <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1rem;">Each cue maps a time range to an image URL with <code class="code-inline">#xywh=</code> fragment coordinates.</p>
+
+      <div class="vtt-block">
+        <div class="vtt-header">WEBVTT</div>
+        <div style="margin-bottom: 0.5rem;">
+          <div class="vtt-time">00:00:00.000 --&gt; 00:00:36.000</div>
+          <div><span class="vtt-url">/api/thumbnails/abc123</span><span class="vtt-coord">#xywh=0,0,160,90</span></div>
+        </div>
+        <div style="margin-bottom: 0.5rem;">
+          <div class="vtt-time">00:00:36.000 --&gt; 00:01:12.000</div>
+          <div><span class="vtt-url">/api/thumbnails/abc123</span><span class="vtt-coord">#xywh=160,0,160,90</span></div>
+        </div>
+        <div style="margin-bottom: 0.5rem;">
+          <div class="vtt-time">00:01:12.000 --&gt; 00:01:48.000</div>
+          <div><span class="vtt-url">/api/thumbnails/abc123</span><span class="vtt-coord">#xywh=320,0,160,90</span></div>
+        </div>
+        <div style="color: var(--text-muted);">... (up to 100 entries)</div>
+        <div style="margin-top: 0.5rem;">
+          <div class="vtt-time">00:59:24.000 --&gt; 01:00:00.000</div>
+          <div><span class="vtt-url">/api/thumbnails/abc123</span><span class="vtt-coord">#xywh=1440,810,160,90</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>How the VTT is Generated</h3>
+      <pre><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; thumbCount; i++)
+{
+    <span class="kw">int</span> col = i % <span class="num">10</span>;
+    <span class="kw">int</span> row = i / <span class="num">10</span>;
+    <span class="kw">int</span> x = col * <span class="num">160</span>;
+    <span class="kw">int</span> y = row * <span class="num">90</span>;
+
+    <span class="kw">double</span> startTime = i * interval;
+    <span class="kw">double</span> endTime   = <span class="fn">Math.Min</span>((i + <span class="num">1</span>) * interval, duration);
+
+    <span class="cm">// Write VTT cue:</span>
+    <span class="cm">// {startTime} --> {endTime}</span>
+    <span class="cm">// /api/thumbnails/{jobId}#xywh={x},{y},160,90</span>
+}</pre>
+    </div>
+
+    <div class="card">
+      <h3>The <code class="code-inline">#xywh=</code> Fragment</h3>
+      <p style="color: var(--text-secondary); font-size: 0.9rem;">This is a <strong style="color:var(--text-primary)">W3C Media Fragment</strong> standard. It tells the player: "from this image, crop a rectangle at (x, y) with width&times;height."</p>
+      <pre><span class="vtt-url">/api/thumbnails/abc123</span><span class="vtt-coord">#xywh=480,180,160,90</span>
+                                   <span class="cm">│    │   │   │</span>
+                                   <span class="cm">x    y   w   h</span>
+                                   <span class="cm">│    │   │   └─ height: 90px</span>
+                                   <span class="cm">│    │   └───── width: 160px</span>
+                                   <span class="cm">│    └───────── y offset: 180px (row 2)</span>
+                                   <span class="cm">└────────────── x offset: 480px (col 3)</span></pre>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Step 5: API -->
+<section id="api">
+  <div class="container">
+    <div class="section-label">Step 5</div>
+    <h2>API Delivery</h2>
+    <p class="section-desc">Five endpoints power the entire flow — from job submission to asset delivery.</p>
+
+    <div class="card">
+      <div class="endpoint">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-path">/api/generate</span>
+        <span class="endpoint-desc">Submit video file or URL</span>
+      </div>
+      <div class="endpoint">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/api/status/{jobId}</span>
+        <span class="endpoint-desc">Poll job status (pending → processing → done)</span>
+      </div>
+      <div class="endpoint">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/api/thumbnails/{jobId}</span>
+        <span class="endpoint-desc">Serve sprite.jpg (24h cache, range requests)</span>
+      </div>
+      <div class="endpoint">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/api/vtt/{jobId}</span>
+        <span class="endpoint-desc">Serve thumbs.vtt (text/vtt, 24h cache)</span>
+      </div>
+      <div class="endpoint">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/api/video/{jobId}</span>
+        <span class="endpoint-desc">Serve/proxy video (range requests for seeking)</span>
+      </div>
+    </div>
+
+    <div class="card-grid" style="margin-top: 1.5rem;">
+      <div class="card-sm">
+        <h3 style="font-size: 1rem;">Caching</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem;">Sprite sheets and VTT files are cached for <strong style="color: var(--accent-amber);">24 hours</strong> (86400s). Once generated, they're served instantly.</p>
+      </div>
+      <div class="card-sm">
+        <h3 style="font-size: 1rem;">Range Requests</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem;">Video and sprite endpoints support <strong style="color: var(--accent-teal);">HTTP Range</strong> headers, enabling partial downloads and efficient seeking.</p>
+      </div>
+      <div class="card-sm">
+        <h3 style="font-size: 1rem;">Video Proxy</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem;">For URL inputs, the backend <strong style="color: var(--accent-purple);">proxies</strong> the remote video with proper headers and MIME type detection.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Step 6: Player Integration -->
+<section id="player">
+  <div class="container">
+    <div class="section-label">Step 6</div>
+    <h2>Player Integration</h2>
+    <p class="section-desc">The Vidstack player handles everything automatically once it receives the video source and VTT thumbnail URL.</p>
+
+    <div class="player-mockup">
+      <div class="player-screen">
+        <span style="font-size: 0.8rem; opacity: 0.4;">Video Content</span>
+      </div>
+      <div class="player-controls">
+        <span class="player-btn">&#9654;</span>
+        <div class="player-progress">
+          <div class="player-progress-fill"></div>
+          <div class="player-thumb-preview">
+            <span>xywh=800,270,160,90<br><span style="color: var(--text-muted);">@ 33:12</span></span>
+          </div>
+        </div>
+        <span class="player-time">19:36 / 56:00</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 2rem;">
+      <h3>The Component</h3>
+      <pre><span class="tag">&lt;media-player</span> <span class="attr">crossorigin</span> <span class="attr">viewType</span>=<span class="str">"video"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;media-provider&gt;</span>
+    <span class="tag">&lt;source</span> <span class="attr">[src]</span>=<span class="str">"videoUrl"</span> <span class="attr">type</span>=<span class="str">"video/mp4"</span> <span class="tag">/&gt;</span>
+  <span class="tag">&lt;/media-provider&gt;</span>
+  <span class="tag">&lt;media-video-layout</span>
+    <span class="attr">class</span>=<span class="str">"dark"</span>
+    <span class="attr">[attr.thumbnails]</span>=<span class="str">"vttUrl"</span><span class="tag">&gt;</span>     <span class="cm">&lt;!-- This is the magic --&gt;</span>
+  <span class="tag">&lt;/media-video-layout&gt;</span>
+<span class="tag">&lt;/media-player&gt;</span></pre>
+    </div>
+
+    <div class="card">
+      <h3>What Vidstack Does Under the Hood</h3>
+      <div class="annotation">
+        <div class="annotation-marker">1</div>
+        <div class="annotation-text"><strong>Parses VTT</strong> — Loads and parses the WebVTT file, building an in-memory lookup of time ranges to sprite coordinates</div>
+      </div>
+      <div class="annotation">
+        <div class="annotation-marker">2</div>
+        <div class="annotation-text"><strong>Pre-loads sprite</strong> — Downloads the sprite.jpg image so thumbnails are available instantly on hover</div>
+      </div>
+      <div class="annotation">
+        <div class="annotation-marker">3</div>
+        <div class="annotation-text"><strong>Mouse → Time</strong> — On progress bar hover, calculates the time position from the mouse's X coordinate relative to the bar width</div>
+      </div>
+      <div class="annotation">
+        <div class="annotation-marker">4</div>
+        <div class="annotation-text"><strong>Time → VTT Cue</strong> — Finds the VTT cue whose time range contains the hovered time</div>
+      </div>
+      <div class="annotation">
+        <div class="annotation-marker">5</div>
+        <div class="annotation-text"><strong>Cue → Crop</strong> — Extracts <code class="code-inline">xywh</code> coordinates and uses CSS <code class="code-inline">background-position</code> + <code class="code-inline">background-size</code> to show just that 160&times;90 region</div>
+      </div>
+      <div class="annotation">
+        <div class="annotation-marker">6</div>
+        <div class="annotation-text"><strong>Display</strong> — Renders the cropped thumbnail in a floating tooltip above the progress bar</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>The CSS Crop Technique</h3>
+      <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1rem;">The player shows a 160&times;90 element with the full sprite as background, shifted to expose only the target cell:</p>
+      <pre><span class="cm">/* For thumbnail at xywh=480,180,160,90 */</span>
+.<span class="fn">thumbnail-preview</span> {
+  <span class="attr">width</span>: <span class="num">160px</span>;
+  <span class="attr">height</span>: <span class="num">90px</span>;
+  <span class="attr">background-image</span>: <span class="fn">url</span>(<span class="str">'/api/thumbnails/abc123'</span>);
+  <span class="attr">background-position</span>: <span class="num">-480px</span> <span class="num">-180px</span>;   <span class="cm">/* negative x, negative y */</span>
+  <span class="attr">background-size</span>: <span class="num">1600px</span> <span class="num">900px</span>;       <span class="cm">/* full sprite dimensions */</span>
+}</pre>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Interval Examples -->
+<section id="intervals">
+  <div class="container">
+    <div class="section-label">Reference</div>
+    <h2>Interval by Video Duration</h2>
+    <p class="section-desc">The adaptive formula ensures roughly 100 thumbnails regardless of video length — enough granularity for useful previews without excessive processing.</p>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Video Duration</th>
+            <th>Interval</th>
+            <th>Frame Count</th>
+            <th>Grid Usage</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>30 seconds</td>
+            <td class="td-accent">2s</td>
+            <td>15 frames</td>
+            <td>2 rows of 10</td>
+          </tr>
+          <tr>
+            <td>2 minutes</td>
+            <td class="td-accent">2s</td>
+            <td>60 frames</td>
+            <td>6 rows of 10</td>
+          </tr>
+          <tr>
+            <td>5 minutes</td>
+            <td class="td-accent">3s</td>
+            <td>100 frames</td>
+            <td>Full 10&times;10</td>
+          </tr>
+          <tr>
+            <td>10 minutes</td>
+            <td class="td-accent">6s</td>
+            <td>100 frames</td>
+            <td>Full 10&times;10</td>
+          </tr>
+          <tr>
+            <td>30 minutes</td>
+            <td class="td-accent">18s</td>
+            <td>100 frames</td>
+            <td>Full 10&times;10</td>
+          </tr>
+          <tr>
+            <td class="td-amber">1 hour</td>
+            <td class="td-accent">36s</td>
+            <td>100 frames</td>
+            <td>Full 10&times;10</td>
+          </tr>
+          <tr>
+            <td class="td-amber">2 hours</td>
+            <td class="td-accent">60s</td>
+            <td>120 frames</td>
+            <td>Exceeds 100 (capped)</td>
+          </tr>
+          <tr>
+            <td class="td-amber">3 hours</td>
+            <td class="td-accent">60s</td>
+            <td>180 frames</td>
+            <td>Exceeds 100 (capped)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>The Formula</h3>
+      <pre><span class="fn">interval</span> = <span class="fn">Max</span>(<span class="num">2</span>, <span class="fn">Min</span>(<span class="num">60</span>, <span class="fn">Ceiling</span>(duration / <span class="num">100</span>)))
+
+<span class="cm">  Min bound: 2 seconds  — never sample more than 1 frame per 2s</span>
+<span class="cm">  Max bound: 60 seconds — never go longer than 1 minute between frames</span>
+<span class="cm">  Target:    ~100 frames — fits perfectly in the 10×10 grid</span></pre>
+      <p style="color: var(--text-muted); font-size: 0.82rem; margin-top: 1rem;">Note: Videos longer than ~100 minutes will generate more than 100 frames. The VTT generator caps at 100 entries to match the 10&times;10 sprite grid.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Full Flow -->
+<section id="flow">
+  <div class="container">
+    <div class="section-label">End to End</div>
+    <h2>Complete Data Flow</h2>
+    <p class="section-desc">From the moment a user submits a video to the first hover preview — the entire journey.</p>
+
+    <div class="flow-diagram">
+      <div class="flow-step">
+        <div class="flow-label" style="color: var(--accent-blue);">User Action</div>
+        <div class="flow-text">User uploads video or pastes URL in the Angular frontend</div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step">
+        <div class="flow-label" style="color: var(--accent-purple);">API Call</div>
+        <div class="flow-text"><code class="code-inline">POST /api/generate</code> — Backend creates Job, returns <code class="code-inline">jobId</code></div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step">
+        <div class="flow-label" style="color: var(--accent-amber);">Status Polling</div>
+        <div class="flow-text">Frontend polls <code class="code-inline">GET /api/status/{jobId}</code> every 2 seconds</div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step" style="border-color: var(--accent-teal-dim);">
+        <div class="flow-label" style="color: var(--accent-teal);">Background Processing</div>
+        <div class="flow-text">Worker runs <code class="code-inline">ffprobe</code> → calculates interval → runs <code class="code-inline">ffmpeg</code> → generates <code class="code-inline">sprite.jpg</code> + <code class="code-inline">thumbs.vtt</code></div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step">
+        <div class="flow-label" style="color: var(--accent-green);">Status: Done</div>
+        <div class="flow-text">Frontend detects <code class="code-inline">"done"</code> status, renders the Vidstack player</div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step">
+        <div class="flow-label" style="color: var(--accent-blue);">Player Loads</div>
+        <div class="flow-text">Vidstack loads video from <code class="code-inline">/api/video/{jobId}</code> and VTT from <code class="code-inline">/api/vtt/{jobId}</code></div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step">
+        <div class="flow-label" style="color: var(--accent-purple);">VTT Parsed</div>
+        <div class="flow-text">Player parses VTT cues, pre-loads <code class="code-inline">sprite.jpg</code> from <code class="code-inline">/api/thumbnails/{jobId}</code></div>
+      </div>
+      <div class="flow-connector"></div>
+
+      <div class="flow-step" style="border-color: var(--accent-teal-dim);">
+        <div class="flow-label" style="color: var(--accent-teal);">Hover Preview</div>
+        <div class="flow-text">User hovers progress bar → time calculated → VTT cue matched → sprite cropped via CSS → thumbnail displayed</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- Tech Stack -->
+<section id="stack" style="padding-bottom: 3rem;">
+  <div class="container">
+    <div class="section-label">Technology</div>
+    <h2>Stack Overview</h2>
+
+    <div class="card-grid">
+      <div class="card-sm">
+        <h3 style="font-size: 0.95rem; color: var(--accent-teal);">Backend</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem;">.NET 8 Web API<br>Background worker service<br>JSON file-based job store</p>
+      </div>
+      <div class="card-sm">
+        <h3 style="font-size: 0.95rem; color: var(--accent-amber);">Processing</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem;">FFmpeg (sprite generation)<br>FFprobe (duration detection)<br>WebVTT (metadata format)</p>
+      </div>
+      <div class="card-sm">
+        <h3 style="font-size: 0.95rem; color: var(--accent-purple);">Frontend</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem;">Angular<br>Vidstack Player<br>WebVTT thumbnail support</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    Video Thumbnail Preview System &mdash; Technical Architecture Presentation
+  </div>
+</footer>
+
+<script>
+// Scroll-reveal animation
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.08 });
+
+document.querySelectorAll('section:not(.hero)').forEach(s => observer.observe(s));
+
+// Generate sprite grid
+const grid = document.getElementById('spriteGrid');
+for (let i = 0; i < 100; i++) {
+  const cell = document.createElement('div');
+  cell.className = 'sprite-cell' + (i === 37 ? ' highlighted' : '');
+  const col = i % 10;
+  const row = Math.floor(i / 10);
+  cell.textContent = i;
+  cell.title = `#${i} — xywh=${col*160},${row*90},160,90`;
+  grid.appendChild(cell);
+}
+</script>
+
+</body>
+</html>
